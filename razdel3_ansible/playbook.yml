@@ -1,0 +1,43 @@
+---
+- name: Run script in Docker container
+  hosts: local
+  become: true
+
+  tasks:
+    - name: Check Docker version
+      command: docker --version
+      register: docker_version
+      changed_when: false
+
+    - name: Show Docker version
+      debug:
+        var: docker_version.stdout
+
+    - name: Build Docker image
+      command: docker build --network=host -t http-status-script ../razdel2_docker
+      args:
+        chdir: "{{ playbook_dir }}"
+      register: build_result
+
+    - name: Remove old container
+      command: docker rm -f http-status-test
+      ignore_errors: true
+
+    - name: Run Docker container
+      command: docker run --name http-status-test http-status-script
+      register: run_result
+      ignore_errors: true
+
+    - name: Show container run output
+      debug:
+        var: run_result.stdout_lines
+
+    - name: Get docker logs
+      command: docker logs http-status-test
+      register: logs_result
+      changed_when: false
+
+    - name: Show docker logs
+      debug:
+        var: logs_result.stdout_lines
+
